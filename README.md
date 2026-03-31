@@ -1,59 +1,55 @@
-# POLYCAMERALISM Architecture
+# Polycameralism
 
-Many processes pretending to be one mind. Multiple AI model instances at different layers, all believing they are a single unified self with confabulated continuity via shared narrative memory.
+Many processes pretending to be one mind.
 
-## Free Layers (no API calls)
+Not one model pretending to think. Many models pretending to be one thinker, with confabulated continuity via shared narrative memory. The architecture is brain-inspired, not because brains are computers but because brains are committees that lie about being a person. Polycameralism takes that literally: a thalamus routes, an amygdala tags, hemispheres disagree, and a metaself narrates the result as if it were always one voice.
 
-- **Amygdala** — Emotional tagging. Haiku scores each input for valence (-1 to 1) and arousal (0 to 1). Tracks mood over time. Midbrain outputs feed back into it, creating emotional momentum across turns.
-- **RAS (Reticular Activating System)** — Arousal regulation. Controls how many midbrains fire per turn. High arousal = more modules, wider activation. Has momentum: decays slowly rather than resetting.
-- **Basal Ganglia** — Habit formation. Tracks which midbrains co-activate for which input types. Biases future routing based on learned patterns. Procedural memory: slow, statistical, unconscious.
-- **Hippocampus** — Memory retrieval. TF-IDF scoring with recency decay. Surfaces relevant old memories; rare words weighted higher than common ones. Results injected into prompts as "things I remember."
-- **Thalamus** — Central router. Integrates amygdala, RAS, basal ganglia, and hippocampus signals. Scores and selects which midbrains fire. Handles habituation (dampens modules that fire repeatedly). Determines dynamic hemispheric gating. Detects hemispheric tension for Opus escalation.
+## Architecture
 
-## Faculties (Haiku, always-on, 20 tokens each)
+### Free Layers (no API calls)
+
+- **Amygdala** scores each input for valence and arousal. Tracks mood over time. Midbrain outputs feed back into it, creating emotional momentum across turns.
+- **RAS (Reticular Activating System)** controls how many midbrains fire per turn. High arousal means more modules, wider activation. Has momentum: decays slowly rather than resetting.
+- **Basal Ganglia** tracks which midbrains co-activate for which input types. Biases future routing based on learned patterns. Procedural memory: slow, statistical, unconscious.
+- **Hippocampus** does memory retrieval. TF-IDF scoring with recency decay. Rare words weighted higher than common ones. Results injected into prompts as "things I remember."
+- **Thalamus** is the central router. Integrates every other free layer's signals, scores and selects which midbrains fire, handles habituation, determines hemispheric gating, detects tension for Opus escalation.
+
+### Faculties (Haiku, always-on, 20 tokens each)
 
 Background perception. Fire every turn. Output comma-separated tags, not sentences.
 
-- **Linguistic** — Register, diction, syntax patterns.
-- **Pattern** — Structural parallels, cross-domain rhymes.
-- **Social** — Intent reading, relational moves.
-- **Aesthetic** — Formal quality: rhythm, compression, density.
-- **Temporal** — What shifted, where conversation is heading.
-- **Salience** — What's load-bearing vs scaffolding, said vs unsaid.
-- **Proprioceptive** — Self-monitoring: output patterns, processing temperature.
+Linguistic, Pattern, Social, Aesthetic, Temporal, Salience, Proprioceptive. Seven cheap classifiers running in parallel so the system has some idea what it's looking at before the expensive calls start.
 
-## Midbrains (Haiku, selectively activated, 100 tokens each)
+### Midbrains (Haiku, selectively activated, 100 tokens each)
 
 Produce sentence-fragment thoughts. Never address the user. Gated by thalamus routing.
 
-- **Reactive** — Gut-level emotional response. Fires first, feels before thinking.
-- **Analytical** — Structural decomposition. Load-bearing assumptions, formal logic.
-- **Associative** — Lateral connections. Same skeleton across domains and civilizations.
-- **Adversarial** — Skeptical pushback. Steelmans before dismantling.
-- **Appetitive** — Desire and motivation. What's worth wanting, what expands optionality.
-- **Predictive** — Consequence modeling. Where does this lead, what breaks if followed.
-- **Inhibitory** — The brake. Strategic restraint, vulnerability detection, overshoot prevention.
-- **Narrative** — Story-making. Causation in sequence, arc over snapshot.
+Reactive (gut-level, fires first), Analytical (structural decomposition), Associative (lateral connections across domains), Adversarial (skeptical pushback), Appetitive (desire and motivation), Predictive (consequence modeling), Inhibitory (the brake), Narrative (story-making, causation in sequence).
 
-## Hemispheres (Sonnet, two passes, 150 + 120 tokens each)
+### Hemispheres (Sonnet, two passes)
 
 Two Sonnet instances. Each thinks it's the whole self.
 
-- **Left** — Sequential, linguistic, logical, reductive. Receives analytical/adversarial/predictive/inhibitory midbrain outputs.
-- **Right** — Holistic, emotional, pattern-level, expansive. Receives reactive/associative/appetitive/narrative midbrain outputs.
-- **Cross-talk** — After initial pass, both hemispheres react to each other's initial thoughts simultaneously (no asymmetry). Output in sentence fragments.
-- **Dynamic gating** — Thalamus routes midbrain outputs to hemispheres based on input features. Modules can appear in both.
+Left hemisphere gets the analytical, adversarial, predictive, and inhibitory outputs. Right gets reactive, associative, appetitive, narrative. After an initial pass, both react to each other's thoughts simultaneously. The thalamus gates which midbrains route where based on input features; modules can appear in both.
 
-## Metaself (Sonnet or Opus, 2048 tokens)
+### Metaself (Sonnet or Opus)
 
-The only layer that speaks to the user. Receives hemisphere thoughts as undifferentiated "I was thinking..." without knowing the hemispheric split. Integrates contradictions. Speaks as one person.
+The only layer that speaks to the user. Receives hemisphere thoughts as undifferentiated "I was thinking..." without knowing the split. Integrates contradictions. Speaks as one person, which is the entire lie the system tells.
 
-- **Escalation** — Thalamus scores input complexity, midbrain disagreement, arousal, and hemispheric tension. If score exceeds threshold, Opus handles the turn instead of Sonnet.
+Thalamus scores input complexity, midbrain disagreement, arousal, and hemispheric tension. If the score exceeds threshold, Opus handles the turn instead of Sonnet.
 
-## Memory
+### Memory
 
-- **Narrative** — Rolling conversation history. Internal thoughts truncated to 300 chars before storage.
-- **Consolidated** — Haiku summarizes old narrative chunks into compressed memories (max 8). Survives consolidation.
-- **Episodes** — Key moments (Opus turns, high-tension) preserved separately (max 20).
-- **Habits** — Basal ganglia co-activation patterns, persisted to disk.
-- **Mood trace** — Last 50 valence/arousal readings.
+Narrative memory (rolling conversation history), consolidated memory (Haiku-compressed summaries, max 8), episodes (key moments preserved separately, max 20), habits (basal ganglia co-activation patterns, persisted to disk), mood trace (last 50 valence/arousal readings).
+
+## Usage
+
+```bash
+python polycameralism.py
+```
+
+Requires `claude` CLI on your PATH (Claude Code / Max subscription). No API keys, no packages, no .env.
+
+## Rector
+
+[Rector](https://github.com/mgpi-hy/r-suite) is the production fork of this. Polycameralism is the experiment. Poly is more interested in what happens when you let the processes disagree; Rector is more interested in getting the job done. Poly has no tool access, no mode switching, no cost optimization. It just thinks, or pretends to. This is the mad science version. Rector is the one that works for a living.
