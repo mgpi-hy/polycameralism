@@ -10,6 +10,7 @@ input history, not a conscious choice. Just like yours.
 import re
 
 from client import call_model
+from models import HAIKU, EFFORT
 
 AMYGDALA_PROMPT = (
     "Score the emotional valence and arousal of this input. "
@@ -19,11 +20,21 @@ AMYGDALA_PROMPT = (
     "Example: 0.3,0.7"
 )
 
-AMYGDALA_MODEL = "claude-haiku-4-5-20251001"
+AMYGDALA_MODEL = HAIKU
 
 
 def tokenize(text):
     return re.findall(r'[a-z]+', text.lower())
+
+
+def parse_scores(raw):
+    """Pull (valence, arousal) out of a reply like '0.3,0.7' or 'Valence: -0.2, arousal 0.8'."""
+    nums = re.findall(r'-?\d+(?:\.\d+)?', raw or "")
+    if len(nums) < 2:
+        raise ValueError(f"expected two numbers, got {raw!r}")
+    valence = max(-1.0, min(1.0, float(nums[0])))
+    arousal = max(0.0, min(1.0, float(nums[1])))
+    return round(valence, 2), round(arousal, 2)
 
 
 def score_input(user_input):
@@ -34,11 +45,8 @@ def score_input(user_input):
     """
     try:
         raw = call_model(AMYGDALA_MODEL, AMYGDALA_PROMPT, user_input, max_tokens=20,
-                         temperature=0.2)
-        parts = [p.strip() for p in raw.split(",")]
-        valence = max(-1.0, min(1.0, float(parts[0])))
-        arousal = max(0.0, min(1.0, float(parts[1])))
-        return round(valence, 2), round(arousal, 2)
+                         temperature=0.2, effort=EFFORT["classifier"])
+        return parse_scores(raw)
     except Exception:
         return 0.0, 0.3
 
@@ -105,7 +113,12 @@ def process_midbrain_feedback(memory, midbrain_results):
 
     if matches > 0:
         feedback_arousal = min(1.0, feedback_arousal / matches)
-        memory["_midbrain_feedback_arousal"] = feedback_arousal
+        memory["_midbrain_feedback_arousal"] = round(feedback_arousal, 3)
+    else:
+        # nothing intense this turn: let last turn's spike fade instead of
+        # persisting forever (it used to stay at its last value indefinitely)
+        prior = memory.get("_midbrain_feedback_arousal", 0.0)
+        memory["_midbrain_feedback_arousal"] = round(prior * 0.5, 3)
 
     return memory
 

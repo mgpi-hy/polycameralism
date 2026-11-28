@@ -9,6 +9,8 @@ No API calls. This is the brain's switchboard.
 """
 
 import re
+from concurrent.futures import ThreadPoolExecutor
+
 from midbrains import MIDBRAINS
 from amygdala import score_input, update_mood_trace, get_emotional_context
 from ras import get_arousal_level
@@ -64,8 +66,15 @@ def route(user_input, memory):
     - active_modules, valence, arousal, mood, retrieved_memories,
       emotional_context, memory
     """
+    # the two classifier calls (amygdala scoring, feature tagging) are
+    # independent, so they run side by side
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        amygdala_future = pool.submit(score_input, user_input)
+        features_future = pool.submit(extract_input_features, user_input)
+        valence, input_arousal = amygdala_future.result()
+        input_features = features_future.result()
+
     # === AMYGDALA ===
-    valence, input_arousal = score_input(user_input)
     memory, mood = update_mood_trace(memory, valence, input_arousal)
 
     # === RAS ===
@@ -78,7 +87,6 @@ def route(user_input, memory):
 
     # === BASAL GANGLIA ===
     habits = load_habits()
-    input_features = extract_input_features(user_input)
     habit_bias = get_habit_bias(habits, input_features)
 
     # === HIPPOCAMPUS ===
@@ -240,9 +248,12 @@ def measure_hemispheric_tension(left_thought, right_thought):
     return min(1.0, tension)
 
 
-def should_escalate_to_opus(user_input, narrative, midbrain_outputs, arousal,
-                            left_thought="", right_thought=""):
-    """Decide if this turn warrants Opus."""
+ESCALATION_THRESHOLD = 2.5
+
+
+def escalation_score(user_input, narrative, midbrain_outputs, arousal,
+                     left_thought="", right_thought=""):
+    """How strongly this turn calls for the bigger model."""
     score = 0
 
     if len(user_input) > 300:
@@ -262,8 +273,11 @@ def should_escalate_to_opus(user_input, narrative, midbrain_outputs, arousal,
         if a in combined and b in combined:
             score += 0.5
 
-    if len(narrative) > 3000:
-        score += 1
+    # long shared history: a little more weight, not a full point. the old
+    # 3000-char threshold was crossed by the third turn and stayed crossed,
+    # so it acted as a constant +1 rather than a signal.
+    if len(narrative) > 8000:
+        score += 0.5
 
     if arousal > 0.7:
         score += 0.5
@@ -273,4 +287,11 @@ def should_escalate_to_opus(user_input, narrative, midbrain_outputs, arousal,
         tension = measure_hemispheric_tension(left_thought, right_thought)
         score += tension * 2.0  # high tension is a strong escalation signal
 
-    return score >= 2.5
+    return round(score, 2)
+
+
+def should_escalate_to_opus(user_input, narrative, midbrain_outputs, arousal,
+                            left_thought="", right_thought=""):
+    """Decide if this turn warrants Opus."""
+    return escalation_score(user_input, narrative, midbrain_outputs, arousal,
+                            left_thought, right_thought) >= ESCALATION_THRESHOLD

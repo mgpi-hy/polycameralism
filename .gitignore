@@ -1,2 +1,8 @@
 __pycache__/
 backups/
+
+# Poly's persistent state: conversations and learned habits stay local
+narrative.json
+habits.json
+*.tmp
+*.corrupt-*

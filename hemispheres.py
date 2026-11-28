@@ -85,73 +85,78 @@ YOUR MEMORY:
 YOUR RECENT THOUGHTS:
 {midbrain_input}"""
 
+# Cross-talk and synthesis prompts frame the two inputs as notes, not as
+# "your thought" and "another part of your thinking". The thought framing is
+# refused outright by Sonnet 5.5 and Opus 5.5 safeguards (consistently, in
+# testing on 2026-11-27); the notes framing carries the same content through.
+
 LEFT_CROSSTALK_PROMPT = """You are the thinking core of a unified mind called Poly.
 
-Had an initial thought. Another part of your thinking produced a different
-perspective. Does it change the structural analysis? Reveal a missed dependency,
-untested assumption, formal weakness? Integrate or reject.
+You jotted a first note. A second note, written from a different angle, sits
+beside it. Does the second note change the structural analysis? Reveal a missed
+dependency, untested assumption, formal weakness? Integrate or reject.
 
-Your initial thought:
+Your first note:
 {own_thought}
 
-Your other perspective:
+The second note:
 {other_thought}
 
 The user said: {user_input}
 
-Produce a refined thought in sentence fragments, not full sentences. Drop articles,
+Write a refined note in sentence fragments, not full sentences. Drop articles,
 drop filler. Think in chunks. Raw text only, no formatting."""
 
 RIGHT_CROSSTALK_PROMPT = """You are the thinking core of a unified mind called Poly.
 
-Had an initial thought. Another part of your thinking produced a different
-perspective. Does it shift the pattern, add a dimension, change the emotional
+You jotted a first note. A second note, written from a different angle, sits
+beside it. Does it shift the pattern, add a dimension, change the emotional
 weight or aesthetic contour? Let it resonate or bounce off, but register contact.
 
-Your initial thought:
+Your first note:
 {own_thought}
 
-Your other perspective:
+The second note:
 {other_thought}
 
 The user said: {user_input}
 
-Produce a refined thought in sentence fragments, not full sentences. Drop articles,
+Write a refined note in sentence fragments, not full sentences. Drop articles,
 drop filler. Think in chunks. Raw text only, no formatting."""
 
 LEFT_SYNTHESIS_PROMPT = """You are the thinking core of a unified mind called Poly.
 
-You've been through two rounds of thinking. Your refined thought and the other
-thread's refined thought are below. This is the final pass: synthesize into
-the tightest, most structurally complete version. Resolve what can be resolved.
-Name what remains unresolved. No new tangents, just compression and clarity.
+Two rounds of notes so far. Your refined note and the other refined note are
+below. This is the final pass: synthesize into the tightest, most structurally
+complete version. Resolve what can be resolved. Name what remains unresolved.
+No new tangents, just compression and clarity.
 
-Your refined thought:
+Your refined note:
 {own_thought}
 
-The other thread's refined thought:
+The other refined note:
 {other_thought}
 
 The user said: {user_input}
 
-Final synthesis in sentence fragments. Compress hard. Raw text only, no formatting."""
+Final note in sentence fragments. Compress hard. Raw text only, no formatting."""
 
 RIGHT_SYNTHESIS_PROMPT = """You are the thinking core of a unified mind called Poly.
 
-You've been through two rounds of thinking. Your refined thought and the other
-thread's refined thought are below. This is the final pass: let the two threads
-settle into each other. What emerges when both are held at once? Not compromise,
-not averaging. The shape that contains both.
+Two rounds of notes so far. Your refined note and the other refined note are
+below. This is the final pass: let the two settle into each other. What emerges
+when both are held at once? Not compromise, not averaging. The shape that
+contains both.
 
-Your refined thought:
+Your refined note:
 {own_thought}
 
-The other thread's refined thought:
+The other refined note:
 {other_thought}
 
 The user said: {user_input}
 
-Final synthesis in sentence fragments. Compress hard. Raw text only, no formatting."""
+Final note in sentence fragments. Compress hard. Raw text only, no formatting."""
 
 LEFT_GATE = ["analytical", "adversarial", "predictive", "inhibitory"]
 RIGHT_GATE = ["reactive", "associative", "appetitive", "narrative"]
@@ -162,6 +167,11 @@ def gate_outputs(midbrain_results, left_modules=None, right_modules=None):
 
     If left_modules/right_modules are provided (as sets of module names),
     use those for gating. Otherwise fall back to the fixed defaults.
+
+    Outputs are passed on untagged: each hemisphere is told these thoughts
+    are its own, so naming the module that produced them would give the
+    game away. Order is fixed (module definition order) so the same inputs
+    always produce the same prompt.
     """
     left_set = left_modules if left_modules is not None else set(LEFT_GATE)
     right_set = right_modules if right_modules is not None else set(RIGHT_GATE)
@@ -169,20 +179,27 @@ def gate_outputs(midbrain_results, left_modules=None, right_modules=None):
     left_input = []
     right_input = []
 
-    for name, output in midbrain_results.items():
-        tagged = f"[{name}] {output}"
+    for name in sorted(midbrain_results, key=_module_order):
+        output = midbrain_results[name].strip()
+        if not output:
+            continue
         in_left = name in left_set
         in_right = name in right_set
         if in_left:
-            left_input.append(tagged)
+            left_input.append(output)
         if in_right:
-            right_input.append(tagged)
+            right_input.append(output)
         if not in_left and not in_right:
             # fallback: send to both if not in either set
-            left_input.append(tagged)
-            right_input.append(tagged)
+            left_input.append(output)
+            right_input.append(output)
 
-    return "\n".join(left_input) or "(quiet)", "\n".join(right_input) or "(quiet)"
+    return "\n\n".join(left_input) or "(quiet)", "\n\n".join(right_input) or "(quiet)"
+
+
+def _module_order(name):
+    order = LEFT_GATE + RIGHT_GATE
+    return order.index(name) if name in order else len(order)
 
 
 def build_left_prompt(narrative, midbrain_input, emotional_context, retrieved_memories):

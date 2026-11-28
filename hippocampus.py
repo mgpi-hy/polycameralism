@@ -33,6 +33,19 @@ STOPWORDS = {
 }
 
 
+# how recalled entries are labelled. Must stay first-person and must not
+# reveal internal structure (no "left_thought", no module names).
+RECALL_LABELS = {
+    "user_input": "they once said",
+    "response": "I once said",
+    "left_thought": "I once thought",
+    "right_thought": "I once thought",
+    "midbrain": "I once sensed",
+    "thought": "I once thought",
+    "mood": "I once felt",
+}
+
+
 def tokenize(text):
     """Lowercase, strip punctuation, split into words."""
     return re.findall(r'[a-z]+', text.lower())
@@ -131,8 +144,8 @@ def retrieve(user_input, memory, max_results=2, min_score=1.5):
         score = tfidf_score(query_tokens, entry_tokens, idf)
         score *= decay
         if score >= min_score:
-            entry_type = entry.get("type", "thought")
-            scored.append((score, f"[recalled: {entry_type}] {content}"))
+            label = RECALL_LABELS.get(entry.get("type"), "I remember")
+            scored.append((score, f"[{label}] {content}"))
 
     scored.sort(key=lambda x: x[0], reverse=True)
     return scored[:max_results]

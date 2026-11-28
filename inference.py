@@ -134,3 +134,37 @@ def resolve_faculty_inference(base_params, state):
         params["temperature"] = min(0.6, base_temp + 0.15)
 
     return params
+
+
+def describe_sampling(params, base_params=None):
+    """
+    Turn resolved sampling params into a one-line state cue for the prompt.
+
+    Current models and the CLI don't take raw temperature/top_p/top_k, so the
+    neuromodulatory state has to reach the model as language instead. The cue
+    describes the *shift* from the module's own baseline when one is given,
+    so a naturally hot module isn't told to run hot every single turn.
+
+    Returns "" when nothing notable is going on.
+    """
+    temp = params.get("temperature")
+    if temp is None:
+        return ""
+    base = (base_params or {}).get("temperature", temp)
+    shift = temp - base
+    wide = params.get("top_p", 0) >= 0.99 and "top_k" not in params
+
+    if temp >= 0.95 and wide:
+        return ("Current state: unfiltered. Let improbable associations through; "
+                "the strange connection is more useful than the safe one.")
+    if shift >= 0.15 or temp >= 0.95:
+        return ("Current state: running hot. Reach past the first association; "
+                "take the less obvious word, image, or angle.")
+    if shift >= 0.05:
+        return "Current state: slightly loosened. Allow one unexpected turn."
+    if shift <= -0.15 or temp <= 0.25:
+        return ("Current state: tight and exact. Most precise word, no ornament, "
+                "no speculation beyond what the input supports.")
+    if shift <= -0.05:
+        return "Current state: a little more careful than usual. Prefer precision."
+    return ""

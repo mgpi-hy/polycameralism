@@ -10,6 +10,8 @@ Inference params per module: reactive/associative/appetitive run hot
 These are base values; the engine adjusts them dynamically.
 """
 
+from models import HAIKU
+
 MIDBRAINS = {
     "reactive": {
         "bias": "emotional, gut-level, fast",
@@ -35,7 +37,7 @@ MIDBRAINS = {
                       "sore", "pain", "suffering", "miserable", "awful"],
         "trigger_punctuation": ["!", "?"],
         "inhibits": ["analytical"],
-        "model": "claude-haiku-4-5-20251001",
+        "model": HAIKU,
         "inference": {"temperature": 0.95, "top_p": 0.95},
     },
     "analytical": {
@@ -58,7 +60,7 @@ MIDBRAINS = {
                       "contradicts", "consistent", "precisely", "technically"],
         "trigger_punctuation": [],
         "inhibits": [],
-        "model": "claude-haiku-4-5-20251001",
+        "model": HAIKU,
         "inference": {"temperature": 0.4, "top_k": 80},
     },
     "associative": {
@@ -81,7 +83,7 @@ MIDBRAINS = {
                       "reminiscent", "callback", "resembles"],
         "trigger_punctuation": [],
         "inhibits": [],
-        "model": "claude-haiku-4-5-20251001",
+        "model": HAIKU,
         "inference": {"temperature": 0.95, "top_p": 0.95},
     },
     "adversarial": {
@@ -104,7 +106,7 @@ MIDBRAINS = {
                       "actually", "supposed", "claim", "but"],
         "trigger_punctuation": [],
         "inhibits": ["appetitive"],
-        "model": "claude-haiku-4-5-20251001",
+        "model": HAIKU,
         "inference": {"temperature": 0.5, "top_k": 60},
     },
     "appetitive": {
@@ -127,7 +129,7 @@ MIDBRAINS = {
                       "learn", "grow", "better", "next", "open"],
         "trigger_punctuation": [],
         "inhibits": [],
-        "model": "claude-haiku-4-5-20251001",
+        "model": HAIKU,
         "inference": {"temperature": 0.9, "top_p": 0.9},
     },
     "predictive": {
@@ -152,7 +154,7 @@ MIDBRAINS = {
                       "getting", "turning", "might", "probably"],
         "trigger_punctuation": ["?"],
         "inhibits": ["reactive"],
-        "model": "claude-haiku-4-5-20251001",
+        "model": HAIKU,
         "inference": {"temperature": 0.7},
     },
     "inhibitory": {
@@ -179,7 +181,7 @@ MIDBRAINS = {
                       "hate", "job", "relationship", "family"],
         "trigger_punctuation": [],
         "inhibits": ["appetitive"],
-        "model": "claude-haiku-4-5-20251001",
+        "model": HAIKU,
         "inference": {"temperature": 0.3, "top_k": 40},
     },
     "narrative": {
@@ -205,7 +207,7 @@ MIDBRAINS = {
                       "always", "never", "finally", "kept", "stopped"],
         "trigger_punctuation": [],
         "inhibits": [],
-        "model": "claude-haiku-4-5-20251001",
+        "model": HAIKU,
         "inference": {"temperature": 0.7, "top_p": 0.9},
     },
 }

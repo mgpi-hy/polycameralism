@@ -9,24 +9,33 @@ the system learns to activate both faster next time a question arrives.
 This is procedural learning. Slow, statistical, unconscious.
 """
 
-import json
-import os
+import re
 
 from client import call_model
+from models import HAIKU, EFFORT
+from state import state_path, read_json, write_json_atomic
 
-HABITS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "habits.json")
+HABITS_FILE = state_path("habits.json")
+
+# how many observations of a feature before its habits count at full strength
+HABIT_CONFIDENCE_TURNS = 10
+# ceiling on the total habit bonus any one module can get in a turn
+MAX_HABIT_BIAS = 0.5
+
+
+def _empty_habits():
+    return {"co_activations": {}, "input_patterns": {}}
 
 
 def load_habits():
-    if not os.path.exists(HABITS_FILE):
-        return {"co_activations": {}, "input_patterns": {}}
-    with open(HABITS_FILE, "r") as f:
-        return json.load(f)
+    habits = read_json(HABITS_FILE, _empty_habits)
+    habits.setdefault("co_activations", {})
+    habits.setdefault("input_patterns", {})
+    return habits
 
 
 def save_habits(habits):
-    with open(HABITS_FILE, "w") as f:
-        json.dump(habits, f, indent=2)
+    write_json_atomic(HABITS_FILE, habits)
 
 
 def record_activation(habits, active_modules, input_features):
@@ -58,19 +67,28 @@ def get_habit_bias(habits, input_features):
     Given current input features, return a dict of module -> bonus score
     based on learned associations. Modules that historically fired for
     similar inputs get a boost.
+
+    The bonus is averaged across features (not summed, which let one module
+    collect +0.5 per feature and lock itself in permanently), scaled by how
+    much evidence each feature has, and capped at MAX_HABIT_BIAS.
     """
-    bias = {}
+    totals = {}
+    weight = 0
     for feature in input_features:
         patterns = habits.get("input_patterns", {}).get(feature, {})
         if not patterns:
             continue
-        # normalize: the most-activated module for this feature gets +0.5
-        max_count = max(patterns.values()) if patterns else 1
+        weight += 1
+        max_count = max(patterns.values())
+        observations = sum(patterns.values())
+        confidence = min(1.0, observations / HABIT_CONFIDENCE_TURNS)
         for module, count in patterns.items():
-            bonus = 0.5 * (count / max_count)
-            bias[module] = bias.get(module, 0) + bonus
+            bonus = MAX_HABIT_BIAS * (count / max_count) * confidence
+            totals[module] = totals.get(module, 0.0) + bonus
 
-    return bias
+    if not weight:
+        return {}
+    return {m: round(min(MAX_HABIT_BIAS, v / weight), 3) for m, v in totals.items()}
 
 
 FEATURE_PROMPT = (
@@ -79,7 +97,7 @@ FEATURE_PROMPT = (
     "Output ONLY the tags, comma-separated. Nothing else."
 )
 
-FEATURE_MODEL = "claude-haiku-4-5-20251001"
+FEATURE_MODEL = HAIKU
 
 VALID_FEATURES = {
     "emotion": "topic_emotion",
@@ -109,8 +127,8 @@ def extract_input_features(user_input):
 
     try:
         raw = call_model(FEATURE_MODEL, FEATURE_PROMPT, user_input, max_tokens=10,
-                         temperature=0.2).lower()
-        tags = [t.strip() for t in raw.split(",")]
+                         temperature=0.2, effort=EFFORT["classifier"]).lower()
+        tags = re.findall(r"[a-z]+", raw)
         for tag in tags:
             if tag in VALID_FEATURES:
                 features.append(VALID_FEATURES[tag])

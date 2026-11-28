@@ -45,10 +45,38 @@ Narrative memory (rolling conversation history), consolidated memory (Haiku-comp
 ## Usage
 
 ```bash
-python polycameralism.py
+python3 polycameralism.py                 # interactive
+python3 polycameralism.py --debug         # watch every layer fire
+python3 polycameralism.py --once "hello"  # one message, one reply, exit
 ```
 
 Requires `claude` CLI on your PATH (Claude Code / Max subscription). No API keys, no packages, no .env.
+
+In the REPL: `debug`, `trip`, `scan`, `sleep` (force consolidation), `wipe`, `quit`.
+
+### Configuration
+
+All optional, all environment variables.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `POLY_STATE_DIR` | repo dir | where `narrative.json` and `habits.json` live; point it elsewhere to keep separate minds |
+| `POLY_MODEL_HAIKU` / `_SONNET` / `_OPUS` | `haiku` / `sonnet` / `opus` | model for each tier (CLI aliases track the newest model) |
+| `POLY_EFFORT_*` | see `models.py` | reasoning effort per role (faculty, midbrain, hemisphere, metaself, ...) |
+| `POLY_BACKEND` | `cli` | `sdk` routes through the `anthropic` package instead (needs it installed, plus credentials) |
+| `POLY_CLI_TIMEOUT` | `300` | seconds per CLI call |
+
+Each CLI call runs isolated: no tools, no MCP servers, no user settings or CLAUDE.md, no saved session. Otherwise every sub-call would inherit your own Claude Code setup and leak it into Poly's head.
+
+Current models don't accept temperature/top_p/top_k, and the CLI never did. The neuromodulation layer (`inference.py`) still computes them, then hands each module a one-line state cue ("running hot", "tight and exact") describing how far it has shifted from its baseline.
+
+### Tests
+
+```bash
+python3 -m unittest discover tests
+```
+
+No model calls; a fake model stands in for every tier.
 
 ## Rector
 
